@@ -29,8 +29,16 @@
     ></m-topbarAlert>
     <ng-template #notCmsTopbarAlertTemplate>
       <m-networkTrialBanner
-        *ngIf="shouldShowTenantTrialAlert$ | async"
+        *ngIf="
+          shouldShowTenantTrialAlert$ | async;
+          else newMindsBannerTemplate
+        "
       ></m-networkTrialBanner>
+    </ng-template>
+    <ng-template #newMindsBannerTemplate>
+      <m-newMindsBanner
+        *ngIf="shouldShowNewMindsAlert$ | async"
+      ></m-newMindsBanner>
     </ng-template>
   </ng-container>
 

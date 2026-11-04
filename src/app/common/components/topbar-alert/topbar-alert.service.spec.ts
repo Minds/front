@@ -2,8 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import {
   AlertKey,
   GET_TOPBAR_QUERY,
+  NEW_MINDS_BANNER_DISMISS_KEY,
+  NEW_MINDS_BANNER_FLAG,
   TopbarAlertService,
 } from './topbar-alert.service';
+import { ExperimentsService } from '../../../modules/experiments/experiments.service';
+import { CookieService } from '../../services/cookie.service';
 import { Session } from '../../../services/session';
 import { ObjectLocalStorageService } from '../../services/object-local-storage.service';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -28,8 +32,16 @@ describe('TopbarAlertService', () => {
   let service: TopbarAlertService;
   let sessionMock: Partial<Session>;
   let controller: ApolloTestingController;
+  let experimentsMock: jasmine.SpyObj<ExperimentsService>;
+  let cookiesMock: jasmine.SpyObj<CookieService>;
+  let dismissed: Record<string, string>;
 
   beforeEach(() => {
+    dismissed = {};
+    experimentsMock = jasmine.createSpyObj<ExperimentsService>(['hasVariation']);
+    experimentsMock.hasVariation.and.returnValue(false);
+    cookiesMock = jasmine.createSpyObj<CookieService>(['get']);
+    cookiesMock.get.and.returnValue(undefined);
     sessionMock = {
       user$: new BehaviorSubject<MindsUser | null>(null),
       isLoggedIn: jasmine.createSpy('isLoggedIn').and.returnValue(true),
@@ -44,7 +56,7 @@ describe('TopbarAlertService', () => {
           provide: ObjectLocalStorageService,
           useValue: MockService(ObjectLocalStorageService, {
             getAll: () => {
-              return {};
+              return dismissed;
             },
           }),
         },
@@ -59,6 +71,8 @@ describe('TopbarAlertService', () => {
             },
           }),
         },
+        { provide: ExperimentsService, useValue: experimentsMock },
+        { provide: CookieService, useValue: cookiesMock },
         { provide: PLATFORM_ID, useValue: 'browser' },
         {
           provide: IS_TENANT_NETWORK,
@@ -79,6 +93,52 @@ describe('TopbarAlertService', () => {
 
   it('should be created', () => {
     expect(service).toBeTruthy();
+  });
+
+  describe('new Minds canary invitation', () => {
+    const member = (canary: boolean) =>
+      ({ ...userMock, canary }) as unknown as MindsUser;
+
+    it('stays hidden while its flag is off', async () => {
+      (sessionMock.user$ as BehaviorSubject<MindsUser>).next(member(false));
+      expect(
+        await firstValueFrom(service.shouldShowNewMindsAlert$)
+      ).toBeFalse();
+    });
+
+    it('shows to a signed-in member not in Canary once the flag is on', async () => {
+      experimentsMock.hasVariation.and.returnValue(true);
+      (sessionMock.user$ as BehaviorSubject<MindsUser>).next(member(false));
+      expect(
+        await firstValueFrom(service.shouldShowNewMindsAlert$)
+      ).toBeTrue();
+      expect(experimentsMock.hasVariation).toHaveBeenCalledWith(
+        NEW_MINDS_BANNER_FLAG,
+        true
+      );
+    });
+
+    it('never shows to a member already in Canary, or signed out', async () => {
+      experimentsMock.hasVariation.and.returnValue(true);
+      (sessionMock.user$ as BehaviorSubject<MindsUser>).next(member(true));
+      expect(
+        await firstValueFrom(service.shouldShowNewMindsAlert$)
+      ).toBeFalse();
+      (sessionMock.user$ as BehaviorSubject<MindsUser>).next(null);
+      expect(
+        await firstValueFrom(service.shouldShowNewMindsAlert$)
+      ).toBeFalse();
+    });
+
+    it('stays hidden once dismissed on this browser', async () => {
+      experimentsMock.hasVariation.and.returnValue(true);
+      dismissed[NEW_MINDS_BANNER_DISMISS_KEY] = '1';
+      service.dismissedAlerts$.next([NEW_MINDS_BANNER_DISMISS_KEY]);
+      (sessionMock.user$ as BehaviorSubject<MindsUser>).next(member(false));
+      expect(
+        await firstValueFrom(service.shouldShowNewMindsAlert$)
+      ).toBeFalse();
+    });
   });
 
   it('should dismiss an alert', async () => {

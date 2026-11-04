@@ -15,6 +15,13 @@ import { Apollo, gql } from 'apollo-angular';
 import { IS_TENANT_NETWORK } from '../../injection-tokens/tenant-injection-tokens';
 import { ConfigsService } from '../../services/configs.service';
 import { PushNotificationService } from '../../services/push-notification.service';
+import { ExperimentsService } from '../../../modules/experiments/experiments.service';
+import { CookieService } from '../../services/cookie.service';
+
+/** PostHog flag that turns the new Minds canary invitation on (off until the rollout is approved). */
+export const NEW_MINDS_BANNER_FLAG = 'front-new-minds-canary-banner';
+/** Dismiss key for the new Minds canary invitation (TopbarNewMindsBannerComponent). */
+export const NEW_MINDS_BANNER_DISMISS_KEY = 'new-minds-canary-invite';
 
 /** Alert key type */
 export type AlertKey = string;
@@ -66,6 +73,9 @@ export class TopbarAlertService {
   /** Logic for dictating if the tenant trial alert should be shown. */
   shouldShowTenantTrialAlert$: Observable<boolean>;
 
+  /** Logic for dictating if the new Minds canary invitation should be shown. */
+  shouldShowNewMindsAlert$: Observable<boolean>;
+
   /** storage key */
   private readonly storageKey = 'topbar-alert:dismissed';
 
@@ -75,6 +85,8 @@ export class TopbarAlertService {
     private apollo: Apollo,
     private config: ConfigsService,
     private pushNotificationService: PushNotificationService,
+    private experiments: ExperimentsService,
+    private cookies: CookieService,
     @Inject(IS_TENANT_NETWORK) private readonly isTenantNetwork: boolean,
     @Inject(PLATFORM_ID) private platformId: string
   ) {
@@ -136,18 +148,39 @@ export class TopbarAlertService {
       this.isTenantNetwork && this.config.get('tenant')?.['is_trial']
     );
 
+    // Active members not yet in Canary, on minds.com, while the flag is on and they have not dismissed it.
+    this.shouldShowNewMindsAlert$ = isPlatformServer(this.platformId)
+      ? of(false)
+      : combineLatest([this.session.user$, this.dismissedAlerts$]).pipe(
+          map(
+            ([user, dismissedAlerts]) =>
+              !this.isTenantNetwork &&
+              !!user &&
+              !user.canary &&
+              this.cookies.get('canary') !== '1' &&
+              dismissedAlerts.indexOf(NEW_MINDS_BANNER_DISMISS_KEY) === -1 &&
+              this.experiments.hasVariation(NEW_MINDS_BANNER_FLAG, true)
+          )
+        );
+
     this.shouldShow$ = isPlatformServer(this.platformId)
       ? of(null)
       : combineLatest([
           this.shouldShowCmsAlert$,
           this.shouldShowTenantTrialAlert$,
+          this.shouldShowNewMindsAlert$,
         ]).pipe(
           map(
-            ([shouldShowCmsAlert, shouldShowTenantTrialAlert]: [
-              boolean,
-              boolean,
-            ]) => {
-              return shouldShowTenantTrialAlert || shouldShowCmsAlert;
+            ([
+              shouldShowCmsAlert,
+              shouldShowTenantTrialAlert,
+              shouldShowNewMindsAlert,
+            ]: [boolean, boolean, boolean]) => {
+              return (
+                shouldShowTenantTrialAlert ||
+                shouldShowCmsAlert ||
+                shouldShowNewMindsAlert
+              );
             }
           )
         );

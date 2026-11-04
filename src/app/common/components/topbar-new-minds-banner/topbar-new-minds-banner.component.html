@@ -1,0 +1,23 @@
+<span class="m-topbarAlert__message" i18n>
+  A new Minds is coming. Help us test it.
+</span>
+<button
+  type="button"
+  class="m-newMindsBanner__action"
+  data-ref="new-minds-banner-turn-on-canary"
+  [disabled]="inProgress"
+  (click)="turnOnCanary()"
+  i18n
+>
+  Turn on Canary
+</button>
+<button
+  type="button"
+  class="m-newMindsBanner__dismiss"
+  data-ref="new-minds-banner-dismiss"
+  aria-label="Dismiss"
+  i18n-aria-label
+  (click)="dismiss()"
+>
+  <i class="material-icons">close</i>
+</button>

@@ -1,0 +1,63 @@
+@import 'defaults.scss';
+@import '../../layout/layout.scss';
+
+:host {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing4;
+  height: $topbarAlertHeight--desktop;
+  padding: 0 $spacing3 0 $spacing4;
+  box-sizing: border-box;
+  overflow-y: hidden;
+  background-color: color-by-theme($m-bgColor--secondary, 'dark');
+  color: color-by-theme($m-textColor--primary, 'dark');
+
+  @media screen and (max-width: $max-mobile) {
+    height: $topbarAlertHeight--mobile;
+    padding: 0 $spacing4;
+    gap: $spacing2;
+  }
+
+  .m-topbarAlert__message {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+
+    @include unselectable;
+    @include body1Medium;
+  }
+
+  .m-newMindsBanner__action {
+    @include body1Bold;
+    padding: $spacing1 $spacing4;
+    border: 0;
+    border-radius: 100px;
+    cursor: pointer;
+    white-space: nowrap;
+    background-color: color-by-theme($m-action, 'dark');
+    color: color-by-theme($m-textColor--primaryInverted, 'dark');
+
+    &:hover {
+      opacity: 0.85;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
+  .m-newMindsBanner__dismiss {
+    display: flex;
+    border: 0;
+    padding: 0;
+    background: none;
+    cursor: pointer;
+    color: inherit;
+
+    .material-icons {
+      font-size: 20px;
+    }
+  }
+}

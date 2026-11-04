@@ -75,6 +75,10 @@ export class TopbarComponent implements OnInit, OnDestroy {
   protected readonly shouldShowTenantTrialAlert$: Observable<boolean> =
     this.topbarAlertService.shouldShowTenantTrialAlert$;
 
+  /** Whether the new Minds canary invitation should be shown. */
+  protected readonly shouldShowNewMindsAlert$: Observable<boolean> =
+    this.topbarAlertService.shouldShowNewMindsAlert$;
+
   /** Whether this is in a browser context. */
   protected readonly isBrowser: boolean = false;
 
