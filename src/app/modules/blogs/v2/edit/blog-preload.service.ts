@@ -9,7 +9,7 @@ import { BehaviorSubject } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class BlogPreloadService {
   /**
-   * Message to be preloaded - publically accessible Observable
+   * Message to be preloaded - publicly accessible Observable
    */
   public readonly message$: BehaviorSubject<string> =
     new BehaviorSubject<string>('');
